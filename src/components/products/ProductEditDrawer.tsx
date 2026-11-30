@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   Trash2,
   Sparkles,
   Loader2,
@@ -703,6 +704,30 @@ export function ProductEditDrawer({
                     className="w-full rounded-lg border border-slate-300 px-3 py-1.5"
                   />
                 </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs text-slate-500">Shopify Admin URL</label>
+                  {form.shopify_product_url && (
+                    <a
+                      href={form.shopify_product_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-emerald-600 hover:underline inline-flex items-center gap-1 font-medium"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      Open in Shopify
+                    </a>
+                  )}
+                </div>
+                <input
+                  type="url"
+                  value={form.shopify_product_url || ''}
+                  onChange={(e) => handleChange('shopify_product_url', e.target.value)}
+                  placeholder="https://..."
+                  className="w-full text-xs rounded-lg border border-slate-300 px-3 py-1.5 font-mono"
+                />
               </div>
 
               <div>

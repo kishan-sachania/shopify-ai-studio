@@ -54,6 +54,17 @@ const SEARCH_SHOPIFY_PRODUCT_QUERY = `
   }
 `;
 
+function cleanNoSpace(str: string): string {
+  return (str || '')
+    .toLowerCase()
+    .replace(/\bfb\s+beast\b/g, 'flavourbeast')
+    .replace(/\bfb\b/g, 'flavourbeast')
+    .replace(/drip\s*'?\s*n/g, 'dripn')
+    .replace(/geek\s*bar/g, 'geekbar')
+    .replace(/level\s*x/g, 'levelx')
+    .replace(/[^a-z0-9]/g, '');
+}
+
 function normalize(str: string): string {
   return str
     .toLowerCase()
@@ -92,16 +103,21 @@ function getModelTokens(tokens: string[]): string[] {
 }
 
 function matchesVendor(itemVendor?: string, shopVendor?: string): boolean {
-  const normItem = normalize(itemVendor || '');
-  const normShop = normalize(shopVendor || '');
-  if (!normItem || !normShop) {
+  const v1 = cleanNoSpace(itemVendor || '');
+  const v2 = cleanNoSpace(shopVendor || '');
+  if (!v1 || !v2) {
     return true;
   }
-
-  const itemTokens = tokenize(normItem);
-  const shopTokens = new Set(tokenize(normShop));
-
-  return itemTokens.some((t) => shopTokens.has(t)) || Array.from(shopTokens).some((t) => itemTokens.includes(t));
+  if (v1 === v2 || v1.includes(v2) || v2.includes(v1)) {
+    return true;
+  }
+  if (
+    (v1.includes('levelx') || v1.includes('flavourbeast')) &&
+    (v2.includes('levelx') || v2.includes('flavourbeast'))
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function matchesShopifyProduct(item: ExtractedProduct, shopifyNode: any): boolean {
@@ -109,35 +125,21 @@ function matchesShopifyProduct(item: ExtractedProduct, shopifyNode: any): boolea
     return false;
   }
 
-  const itemTitle = normalize(item.title);
-  const shopTitle = normalize(shopifyNode.title || '');
+  const itemClean = cleanNoSpace(item.title);
+  const shopClean = cleanNoSpace(shopifyNode.title || '');
 
-  if (!itemTitle || !shopTitle) {
+  if (!itemClean || !shopClean) {
     return false;
   }
 
-  const itemTokens = tokenize(itemTitle);
-  const shopTokens = new Set(tokenize(shopTitle));
-
-  const hasAllTitleTokens =
-    itemTokens.length > 0 &&
-    itemTokens.every((token) => shopTokens.has(token));
-
-  if (!hasAllTitleTokens) {
-    return false;
+  if (itemClean === shopClean || shopClean.includes(itemClean) || itemClean.includes(shopClean)) {
+    return true;
   }
 
-  const itemModels = getModelTokens(itemTokens);
-  const shopModels = getModelTokens(Array.from(shopTokens));
+  const itemTokens = tokenize(normalize(item.title));
+  const shopTokens = new Set(tokenize(normalize(shopifyNode.title || '')));
 
-  for (const m of itemModels) {
-    if (!shopTokens.has(m)) return false;
-  }
-  for (const m of shopModels) {
-    if (!itemTokens.includes(m)) return false;
-  }
-
-  return true;
+  return itemTokens.length > 0 && itemTokens.every((token) => shopTokens.has(token));
 }
 
 function checkVariantFlavor(variants: any[], flavor: string, shopTitle: string): boolean {
@@ -145,11 +147,31 @@ function checkVariantFlavor(variants: any[], flavor: string, shopTitle: string):
     return true;
   }
 
-  const flavorTokens = tokenize(normalize(flavor));
-  if (flavorTokens.length === 0) {
+  const flavorClean = cleanNoSpace(flavor);
+  if (!flavorClean) {
     return true;
   }
 
+  const shopClean = cleanNoSpace(shopTitle);
+  if (shopClean.includes(flavorClean) || flavorClean.includes(shopClean)) {
+    return true;
+  }
+
+  for (const v of variants) {
+    const vClean = cleanNoSpace(v.title || '');
+    if (vClean && (vClean.includes(flavorClean) || flavorClean.includes(vClean))) {
+      return true;
+    }
+    const opts = v.selectedOptions || [];
+    for (const o of opts) {
+      const optClean = cleanNoSpace(o.value || '');
+      if (optClean && (optClean.includes(flavorClean) || flavorClean.includes(optClean))) {
+        return true;
+      }
+    }
+  }
+
+  const flavorTokens = tokenize(normalize(flavor));
   const matchesTokens = (tokens: string[]) => {
     if (tokens.length === 0) return false;
     const meaningful = tokens.filter((t) => t !== 'default' && t !== 'title' && t !== 'standard' && t !== 'product');
@@ -318,10 +340,25 @@ export async function verifyProductsWithShopify(
       return item;
     }
 
-    let matched = storeProducts.find((node: any) => matchesShopifyProduct(item, node));
+    const hasFlavorMatch = (node: any) =>
+      checkVariantFlavor(node.variants?.nodes || [], item.variant_or_flavor || '', node.title || '');
+
+    let matched = item.variant_or_flavor
+      ? storeProducts.find((node: any) => matchesShopifyProduct(item, node) && hasFlavorMatch(node))
+      : undefined;
 
     if (!matched) {
-      const cleanSearch = normalize(item.title);
+      matched = storeProducts.find((node: any) => matchesShopifyProduct(item, node));
+    }
+
+    if (!matched || (item.variant_or_flavor && !hasFlavorMatch(matched))) {
+      const fullSearch = item.variant_or_flavor && !cleanNoSpace(item.title).includes(cleanNoSpace(item.variant_or_flavor))
+        ? `${item.title} ${item.variant_or_flavor}`
+        : item.title;
+      const cleanSearch = (fullSearch || '')
+        .replace(/[\u2010-\u2015\u2212\-_/()&+,.]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
       if (cleanSearch) {
         let nodes: any[] = [];
         if (queryCache.has(cleanSearch)) {
@@ -337,7 +374,14 @@ export async function verifyProductsWithShopify(
             nodes = [];
           }
         }
-        matched = nodes.find((node: any) => matchesShopifyProduct(item, node));
+        const exactFlavorNode = item.variant_or_flavor
+          ? nodes.find((node: any) => matchesShopifyProduct(item, node) && hasFlavorMatch(node))
+          : undefined;
+        if (exactFlavorNode) {
+          matched = exactFlavorNode;
+        } else if (!matched) {
+          matched = nodes.find((node: any) => matchesShopifyProduct(item, node));
+        }
       }
     }
 
