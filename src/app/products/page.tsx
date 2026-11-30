@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { FileSpreadsheet, Loader2 } from 'lucide-react';
 import { useLocalStorageProducts } from '@/hooks/useLocalStorageProducts';
@@ -13,7 +14,15 @@ import { ProductEditDrawer } from '@/components/products/ProductEditDrawer';
 import { Pagination } from '@/components/common/Pagination';
 import { ExtractedProduct, ProductPushStatus } from '@/types/product';
 
-export default function ProductsPage() {
+function getFilterQueryString(search: string, status: string) {
+  const params = new URLSearchParams();
+  if (search.trim()) params.set('search', search.trim());
+  if (status && status !== 'ALL') params.set('status', status);
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
+}
+
+function ProductsContent() {
   const {
     products,
     isLoaded,
@@ -22,12 +31,55 @@ export default function ProductsPage() {
     clearAllProducts,
   } = useLocalStorageProducts();
 
+  const searchParams = useSearchParams();
   const { workspaceId: authWsId } = useAuth();
   const [isVerifying, setIsVerifying] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<ProductPushStatus | 'ALL'>('ALL');
+
+  const [searchQuery, setSearchQuery] = useState(() => {
+    const fromUrl = searchParams.get('search') || searchParams.get('q');
+    if (fromUrl !== null) return fromUrl;
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = sessionStorage.getItem('products_search_filter');
+        if (saved) return saved;
+      } catch {}
+    }
+    return '';
+  });
+
+  const [statusFilter, setStatusFilter] = useState<ProductPushStatus | 'ALL'>(() => {
+    const fromUrl = searchParams.get('status');
+    if (fromUrl) return fromUrl as ProductPushStatus | 'ALL';
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = sessionStorage.getItem('products_status_filter');
+        if (saved) return saved as ProductPushStatus | 'ALL';
+      } catch {}
+    }
+    return 'ALL';
+  });
+
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editingProduct, setEditingProduct] = useState<ExtractedProduct | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      sessionStorage.setItem('products_search_filter', searchQuery);
+      sessionStorage.setItem('products_status_filter', statusFilter);
+    } catch {}
+
+    const qs = getFilterQueryString(searchQuery, statusFilter);
+    const newUrl = `${window.location.pathname}${qs}`;
+    window.history.replaceState(null, '', newUrl);
+  }, [searchQuery, statusFilter]);
+
+  useEffect(() => {
+    const urlSearch = searchParams.get('search') || searchParams.get('q') || '';
+    const urlStatus = (searchParams.get('status') as ProductPushStatus | 'ALL') || 'ALL';
+    if (urlSearch !== searchQuery) setSearchQuery(urlSearch);
+    if (urlStatus !== statusFilter) setStatusFilter(urlStatus);
+  }, [searchParams]);
 
   const handleVerifySync = async () => {
     const wsId = authWsId || (typeof window !== 'undefined' ? localStorage.getItem('active_workspace_id') : null);
@@ -80,6 +132,23 @@ export default function ProductsPage() {
       );
     });
   }, [products, statusFilter, searchQuery]);
+
+  const filterQuery = useMemo(
+    () => getFilterQueryString(searchQuery, statusFilter),
+    [searchQuery, statusFilter]
+  );
+
+  const editingIndex = editingProduct ? filteredProducts.findIndex((p) => p.id === editingProduct.id) : -1;
+  const hasPrevEdit = editingIndex > 0;
+  const hasNextEdit = editingIndex >= 0 && editingIndex < filteredProducts.length - 1;
+
+  const handlePrevEdit = () => {
+    if (hasPrevEdit) setEditingProduct(filteredProducts[editingIndex - 1]);
+  };
+
+  const handleNextEdit = () => {
+    if (hasNextEdit) setEditingProduct(filteredProducts[editingIndex + 1]);
+  };
 
   const {
     currentPage,
@@ -143,7 +212,6 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Products Catalog</h1>
@@ -161,7 +229,6 @@ export default function ProductsPage() {
         </Link>
       </div>
 
-      {/* Progress Banner while pushing */}
       {isPushing && (
         <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 space-y-2 shadow-sm animate-pulse">
           <div className="flex items-center justify-between text-xs font-semibold">
@@ -183,7 +250,6 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* Filter and Action Bar */}
       <ProductFilterBar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -198,7 +264,6 @@ export default function ProductsPage() {
         isVerifying={isVerifying}
       />
 
-      {/* Paginated Product Table */}
       <ProductTable
         products={paginatedItems}
         selectedIds={selectedIds}
@@ -207,9 +272,9 @@ export default function ProductsPage() {
         onEditProduct={setEditingProduct}
         onPushProduct={handlePushSingle}
         isPushing={isPushing}
+        filterQuery={filterQuery}
       />
 
-      {/* Pagination Controls */}
       {totalItems > 0 && (
         <Pagination
           currentPage={currentPage}
@@ -221,13 +286,30 @@ export default function ProductsPage() {
         />
       )}
 
-      {/* Edit Product Drawer */}
       <ProductEditDrawer
         product={editingProduct}
         isOpen={Boolean(editingProduct)}
         onClose={() => setEditingProduct(null)}
         onSave={(updated) => updateProduct(updated.id, updated)}
+        onPrev={handlePrevEdit}
+        onNext={handleNextEdit}
+        hasPrev={hasPrevEdit}
+        hasNext={hasNextEdit}
       />
     </div>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-64 items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
+        </div>
+      }
+    >
+      <ProductsContent />
+    </Suspense>
   );
 }

@@ -8,6 +8,8 @@ import {
   Plus,
   Info,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Trash2,
   Sparkles,
   Loader2,
@@ -19,6 +21,10 @@ interface ProductEditDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (updated: ExtractedProduct) => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  hasPrev?: boolean;
+  hasNext?: boolean;
 }
 
 export function ProductEditDrawer({
@@ -26,6 +32,10 @@ export function ProductEditDrawer({
   isOpen,
   onClose,
   onSave,
+  onPrev,
+  onNext,
+  hasPrev,
+  hasNext,
 }: ProductEditDrawerProps) {
   const [form, setForm] = useState<ExtractedProduct | null>(null);
   const [newTagInput, setNewTagInput] = useState('');
@@ -231,19 +241,43 @@ export function ProductEditDrawer({
             isClosing ? 'animate-drawer-out' : 'animate-drawer-in'
           }`}
         >
-          {/* Drawer Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/80">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Edit Product</h2>
               <p className="text-xs text-slate-500 font-mono mt-0.5">{form.id}</p>
             </div>
-            <button
-              onClick={handleClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/80 transition"
-              title="Close drawer (Esc)"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              {(onPrev || onNext) && (
+                <div className="flex items-center gap-1 mr-2 pr-2 border-r border-slate-200">
+                  <button
+                    type="button"
+                    onClick={onPrev}
+                    disabled={!hasPrev}
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/80 transition disabled:opacity-30 disabled:hover:bg-transparent"
+                    title="Previous product"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onNext}
+                    disabled={!hasNext}
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/80 transition disabled:opacity-30 disabled:hover:bg-transparent"
+                    title="Next product"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleClose}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/80 transition"
+                title="Close drawer (Esc)"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
           {/* Drawer Scrollable Body */}

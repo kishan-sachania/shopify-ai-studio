@@ -13,6 +13,7 @@ interface ProductTableProps {
   onEditProduct: (product: ExtractedProduct) => void;
   onPushProduct: (product: ExtractedProduct) => void;
   isPushing: boolean;
+  filterQuery?: string;
 }
 
 export function ProductTable({
@@ -23,6 +24,7 @@ export function ProductTable({
   onEditProduct,
   onPushProduct,
   isPushing,
+  filterQuery,
 }: ProductTableProps) {
   const allSelected = products.length > 0 && products.every((p) => selectedIds.has(p.id));
 
@@ -77,10 +79,9 @@ export function ProductTable({
                   />
                 </td>
 
-                {/* Product Title & Vendor */}
                 <td className="py-3.5 px-3 max-w-xs">
                   <Link
-                    href={`/products/${item.id}`}
+                    href={`/products/${item.id}${filterQuery || ''}`}
                     className="font-medium text-slate-900 hover:text-emerald-600 transition truncate block"
                     title={item.title}
                   >
@@ -133,10 +134,9 @@ export function ProductTable({
                   )}
                 </td>
 
-                {/* Actions */}
                 <td className="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
                   <Link
-                    href={`/products/${item.id}`}
+                    href={`/products/${item.id}${filterQuery || ''}`}
                     className="inline-flex p-1.5 text-slate-500 hover:text-emerald-600 rounded hover:bg-slate-100"
                     title="View Product Details"
                   >

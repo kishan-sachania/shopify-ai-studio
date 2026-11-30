@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, use, useEffect } from 'react';
+import { useState, use, useEffect, useMemo, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -27,22 +27,53 @@ import { useLocalStorageProducts } from '@/hooks/useLocalStorageProducts';
 import { useShopifyPush } from '@/hooks/useShopifyPush';
 import { Badge } from '@/components/common/Badge';
 import { ProductEditDrawer } from '@/components/products/ProductEditDrawer';
+import { ProductPushStatus } from '@/types/product';
 
 interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-export default function ProductDetailPage({ params }: PageProps) {
+function ProductDetailContent({ params }: PageProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { id } = use(params);
 
   const { products, isLoaded, updateProduct, updateProductStatus, deleteProduct } =
     useLocalStorageProducts();
 
+  const searchQuery = searchParams.get('search') || searchParams.get('q') || (typeof window !== 'undefined' ? sessionStorage.getItem('products_search_filter') || '' : '');
+  const statusFilter = (searchParams.get('status') as ProductPushStatus | 'ALL') || (typeof window !== 'undefined' ? (sessionStorage.getItem('products_status_filter') as ProductPushStatus | 'ALL') || 'ALL' : 'ALL');
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((p) => {
+      const matchesStatus = statusFilter === 'ALL' || p.status === statusFilter;
+      if (!matchesStatus) return false;
+
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        p.title.toLowerCase().includes(q) ||
+        (p.variant_or_flavor && p.variant_or_flavor.toLowerCase().includes(q)) ||
+        (p.vendor && p.vendor.toLowerCase().includes(q)) ||
+        (p.tags && p.tags.some((t) => t.toLowerCase().includes(q)))
+      );
+    });
+  }, [products, statusFilter, searchQuery]);
+
+  const filterQuery = useMemo(() => {
+    const queryParams = new URLSearchParams();
+    if (searchQuery.trim()) queryParams.set('search', searchQuery.trim());
+    if (statusFilter && statusFilter !== 'ALL') queryParams.set('status', statusFilter);
+    const qs = queryParams.toString();
+    return qs ? `?${qs}` : '';
+  }, [searchQuery, statusFilter]);
+
   const product = products.find((p) => p.id === id);
-  const currentIndex = products.findIndex((p) => p.id === id);
-  const prevProduct = currentIndex > 0 ? products[currentIndex - 1] : null;
-  const nextProduct = currentIndex >= 0 && currentIndex < products.length - 1 ? products[currentIndex + 1] : null;
+  const navigationList = filteredProducts.some((p) => p.id === id) ? filteredProducts : products;
+  const currentIndex = navigationList.findIndex((p) => p.id === id);
+  const prevProduct = currentIndex > 0 ? navigationList[currentIndex - 1] : null;
+  const nextProduct = currentIndex >= 0 && currentIndex < navigationList.length - 1 ? navigationList[currentIndex + 1] : null;
+  const totalCount = navigationList.length;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -51,15 +82,15 @@ export default function ProductDetailPage({ params }: PageProps) {
         return;
       }
       if (e.key === 'ArrowLeft' && prevProduct) {
-        router.push(`/products/${prevProduct.id}`);
+        router.push(`/products/${prevProduct.id}${filterQuery}`);
       } else if (e.key === 'ArrowRight' && nextProduct) {
-        router.push(`/products/${nextProduct.id}`);
+        router.push(`/products/${nextProduct.id}${filterQuery}`);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [prevProduct, nextProduct, router]);
+  }, [prevProduct, nextProduct, router, filterQuery]);
 
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [activeTab, setActiveTab] = useState<'preview' | 'html'>('preview');
@@ -162,7 +193,7 @@ export default function ProductDetailPage({ params }: PageProps) {
     if (!product) return;
     if (confirm('Are you sure you want to remove this product from local storage?')) {
       deleteProduct(product.id);
-      router.push('/products');
+      router.push(`/products${filterQuery}`);
     }
   };
 
@@ -182,7 +213,7 @@ export default function ProductDetailPage({ params }: PageProps) {
           The requested product ID <code className="bg-slate-100 px-1 py-0.5 rounded">{id}</code> does not exist in local storage.
         </p>
         <Link
-          href="/products"
+          href={`/products${filterQuery}`}
           className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -196,22 +227,21 @@ export default function ProductDetailPage({ params }: PageProps) {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      {/* Top Breadcrumb & Actions Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
-            href="/products"
+            href={`/products${filterQuery}`}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Catalog
           </Link>
 
-          {products.length > 1 && (
+          {totalCount > 1 && (
             <div className="flex items-center gap-1 pl-3 border-l border-slate-200">
               {prevProduct ? (
                 <Link
-                  href={`/products/${prevProduct.id}`}
+                  href={`/products/${prevProduct.id}${filterQuery}`}
                   title={`Previous: ${prevProduct.title}`}
                   className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition"
                 >
@@ -226,12 +256,12 @@ export default function ProductDetailPage({ params }: PageProps) {
               )}
 
               <span className="text-xs text-slate-500 font-medium px-2 whitespace-nowrap">
-                {currentIndex + 1} of {products.length}
+                {currentIndex + 1} of {totalCount}
               </span>
 
               {nextProduct ? (
                 <Link
-                  href={`/products/${nextProduct.id}`}
+                  href={`/products/${nextProduct.id}${filterQuery}`}
                   title={`Next: ${nextProduct.title}`}
                   className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition"
                 >
@@ -592,11 +622,11 @@ export default function ProductDetailPage({ params }: PageProps) {
         </div>
       </div>
 
-      {products.length > 1 && (
+      {totalCount > 1 && (
         <div className="flex items-center justify-between gap-4 pt-4 border-t border-slate-200">
           {prevProduct ? (
             <Link
-              href={`/products/${prevProduct.id}`}
+              href={`/products/${prevProduct.id}${filterQuery}`}
               className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm transition max-w-[45%]"
             >
               <ChevronLeft className="h-5 w-5 text-slate-400 shrink-0" />
@@ -611,7 +641,7 @@ export default function ProductDetailPage({ params }: PageProps) {
 
           {nextProduct ? (
             <Link
-              href={`/products/${nextProduct.id}`}
+              href={`/products/${nextProduct.id}${filterQuery}`}
               className="flex items-center justify-end gap-3 p-3 rounded-xl border border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm transition max-w-[45%] ml-auto"
             >
               <div className="min-w-0 text-right">
@@ -626,13 +656,30 @@ export default function ProductDetailPage({ params }: PageProps) {
         </div>
       )}
 
-      {/* Edit Drawer */}
       <ProductEditDrawer
         product={product}
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
         onSave={(updated) => updateProduct(product.id, updated)}
+        onPrev={prevProduct ? () => router.push(`/products/${prevProduct.id}${filterQuery}`) : undefined}
+        onNext={nextProduct ? () => router.push(`/products/${nextProduct.id}${filterQuery}`) : undefined}
+        hasPrev={Boolean(prevProduct)}
+        hasNext={Boolean(nextProduct)}
       />
     </div>
+  );
+}
+
+export default function ProductDetailPage({ params }: PageProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-64 items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
+        </div>
+      }
+    >
+      <ProductDetailContent params={params} />
+    </Suspense>
   );
 }
