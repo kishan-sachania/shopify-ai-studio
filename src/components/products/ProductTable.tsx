@@ -124,9 +124,21 @@ export function ProductTable({
                   </span>
                 </td>
 
-                {/* Status */}
                 <td className="py-3.5 px-3">
                   <Badge status={item.status} />
+                  {item.shopify_product_url && (
+                    <div>
+                      <a
+                        href={item.shopify_product_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] text-emerald-600 hover:text-emerald-700 hover:underline mt-1 font-medium"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        Admin
+                      </a>
+                    </div>
+                  )}
                   {item.errorMessages && item.errorMessages.length > 0 && (
                     <p className="text-[10px] text-rose-600 mt-1 max-w-[140px] truncate" title={item.errorMessages.join(', ')}>
                       {item.errorMessages[0]}

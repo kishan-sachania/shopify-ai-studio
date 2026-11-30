@@ -402,6 +402,21 @@ function ProductDetailContent({ params }: PageProps) {
               </div>
             </div>
 
+            {product.shopify_product_url && (
+              <div className="pt-1">
+                <span className="text-xs text-slate-400 block mb-1">Shopify Admin URL</span>
+                <a
+                  href={product.shopify_product_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-emerald-600 hover:underline flex items-center gap-1 truncate"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{product.shopify_product_url}</span>
+                </a>
+              </div>
+            )}
+
             {product.source_url && (
               <div className="pt-1">
                 <span className="text-xs text-slate-400 block mb-1">Source URL</span>
