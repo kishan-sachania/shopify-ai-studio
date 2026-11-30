@@ -150,20 +150,30 @@ function checkVariantFlavor(variants: any[], flavor: string, shopTitle: string):
     return true;
   }
 
-  const shopTokens = new Set(tokenize(normalize(shopTitle)));
-  if (flavorTokens.every((f) => shopTokens.has(f))) {
+  const matchesTokens = (tokens: string[]) => {
+    if (tokens.length === 0) return false;
+    const meaningful = tokens.filter((t) => t !== 'default' && t !== 'title' && t !== 'standard' && t !== 'product');
+    if (meaningful.length === 0) return false;
+
+    if (flavorTokens.every((f) => meaningful.includes(f))) return true;
+    if (meaningful.every((t) => flavorTokens.includes(t))) return true;
+    return flavorTokens.some((f) => meaningful.includes(f));
+  };
+
+  const shopTokens = tokenize(normalize(shopTitle));
+  if (matchesTokens(shopTokens)) {
     return true;
   }
 
   return variants.some((v: any) => {
-    const vTokens = new Set(tokenize(normalize(v.title || '')));
-    if (flavorTokens.every((f) => vTokens.has(f))) {
+    const vTokens = tokenize(normalize(v.title || ''));
+    if (matchesTokens(vTokens)) {
       return true;
     }
     const opts = v.selectedOptions || [];
     return opts.some((o: any) => {
-      const valTokens = new Set(tokenize(normalize(o.value || '')));
-      return flavorTokens.every((f) => valTokens.has(f));
+      const valTokens = tokenize(normalize(o.value || ''));
+      return matchesTokens(valTokens);
     });
   });
 }
@@ -173,14 +183,14 @@ function checkNicotineOptions(variants: any[], flavor: string): boolean {
   const flavorTokens = tokenize(normFlavor);
 
   const flavorVariants = variants.filter((v: any) => {
-    const vTokens = new Set(tokenize(normalize(v.title || '')));
-    if (flavorTokens.length > 0 && flavorTokens.every((f) => vTokens.has(f))) {
+    const vTokens = tokenize(normalize(v.title || ''));
+    if (flavorTokens.length > 0 && (flavorTokens.every((f) => vTokens.includes(f)) || flavorTokens.some((f) => vTokens.includes(f)))) {
       return true;
     }
     const opts = v.selectedOptions || [];
     return opts.some((o: any) => {
-      const valTokens = new Set(tokenize(normalize(o.value || '')));
-      return flavorTokens.length > 0 && flavorTokens.every((f) => valTokens.has(f));
+      const valTokens = tokenize(normalize(o.value || ''));
+      return flavorTokens.length > 0 && (flavorTokens.every((f) => valTokens.includes(f)) || flavorTokens.some((f) => valTokens.includes(f)));
     });
   });
 
@@ -204,37 +214,35 @@ function evaluateProductStatus(item: ExtractedProduct, shopifyNode: any): Produc
   const flavor = item.variant_or_flavor || '';
   const hasFlavor = checkVariantFlavor(variants, flavor, shopifyNode.title || '');
   const action = (item.action || '').toLowerCase();
+  const taskStatus = (item.task_status || '').toLowerCase();
 
-  if (action.includes('add flavor')) {
-    if (!hasFlavor) {
-      return 'NEEDS_UPDATE';
-    }
-    if (action.includes('0mg') && !checkNicotineOptions(variants, flavor)) {
-      return 'NEEDS_UPDATE';
-    }
+  if (taskStatus === 'pushed' || hasFlavor) {
     return 'PUSHED';
   }
 
-  if (action.includes('update existing')) {
-    if (action.includes('0mg')) {
-      if (!checkNicotineOptions(variants, flavor)) {
-        return 'NEEDS_UPDATE';
-      }
-      return 'PUSHED';
-    }
-    if (action.includes('sort') || action.includes('inventory') || action.includes('image')) {
-      if (item.task_status?.toLowerCase() === 'pending') {
-        return 'NEEDS_UPDATE';
-      }
-      return 'PUSHED';
-    }
+  const isNewProduct =
+    action.includes('add flavor') ||
+    action.includes('add flaour') ||
+    action.includes('add brand') ||
+    action.includes('add new brand') ||
+    action.includes('create product') ||
+    action.includes('new product');
+
+  if (isNewProduct) {
+    return 'READY';
   }
 
-  if (action.includes('add new brand')) {
-    return hasFlavor ? 'PUSHED' : 'NEEDS_UPDATE';
+  const isVariantUpdate =
+    action.includes('variant') ||
+    action.includes('varient') ||
+    action.includes('update existing') ||
+    action.includes('update');
+
+  if (isVariantUpdate) {
+    return 'NEEDS_UPDATE';
   }
 
-  return hasFlavor ? 'PUSHED' : 'NEEDS_UPDATE';
+  return 'READY';
 }
 
 async function getExecutor(workspaceId?: string | null) {
@@ -349,6 +357,17 @@ export async function verifyProductsWithShopify(
     const productUrl = runner.shopDomain
       ? `https://${runner.shopDomain}/admin/products/${numericId}`
       : item.shopify_product_url;
+
+    if (status === 'READY') {
+      return {
+        ...item,
+        status: 'READY',
+        shopifyId: undefined,
+        shopifyHandle: undefined,
+        shopify_product_url: undefined,
+        lastPushedAt: undefined,
+      };
+    }
 
     return {
       ...item,
