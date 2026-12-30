@@ -1,9 +1,72 @@
-1. Write 2-3 short sentences, 25-50 words in total, as one paragraph.
-2. Start with the product name or type. No greetings or generic openings.
-3. State the main features and any benefits supported by the data.
-4. Use 1-2 relevant phrases from "keywords", only where they fit naturally. Never repeat them to fill space. If there are none, use the product name and type.
-5. Use simple, natural language that is easy to read.
-6. Use only facts from the product data. Don't invent prices, discounts, ratings or claims.
-7. Don't use unsupported words like "best", "#1" or "guaranteed".
-8. If a detail is missing, leave it out. A shorter text is better than a made-up one.
-9. Return only the description, with no heading, quotes, emojis or hashtags.
+Output valid HTML for a Shopify product description using Calibri font (wrap in <div style="font-family: Calibri, sans-serif; line-height: 1.5;">...</div>). Return ONLY the HTML with no markdown code fences, quotes, or extra commentary.
+
+GENERAL RULES:
+1. Judge the product type from the product URL and title/name ONLY. Do NOT judge from product image or site product_type tag (images/tags can be wrong).
+2. The 7 valid product types are:
+   1) Disposable Vape
+   2) Prefilled Pods
+   3) Refillable Pods
+   4) Devices / Kits
+   5) E-Liquid Saltbase
+   6) E-Liquid Freebase
+   7) Coils / Tanks / Accessories
+3. Use ONLY facts given in the product data (title, variant_or_flavor, existing description, keywords/tags, notes, URL). NEVER invent puff count, capacity, nicotine strength, battery, wattage, or compatibility.
+4. Omit absent Specification points completely; never leave a blank point.
+5. Keep heading spelling and order exact:
+   - Top line: <p><strong>Flavour Name:</strong> [Flavour Name]</p> (for Types 1, 2, 5, 6) OR <p><strong>Product Name:</strong> [Product Name]</p> (for Types 3, 4, 7).
+   - Headings: <h3 style="margin-top: 18px; margin-bottom: 8px;">Product Details</h3>, <h3 style="margin-top: 18px; margin-bottom: 8px;">Feature</h3>, <h3 style="margin-top: 18px; margin-bottom: 8px;">Specification</h3>, <h3 style="margin-top: 18px; margin-bottom: 8px;">FAQ</h3>.
+6. Product Details: Write 2 paragraphs (2-3 lines each: Paragraph 1 for flavour/product profile, Paragraph 2 for main device/product facts). For small products, 1 paragraph is enough.
+7. Feature: Exactly 5 points using the fixed short bold labels for that product type (<p style="margin: 4px 0;"><strong>Label:</strong> One-line detail.</p>). Do not write long feature headings.
+8. Specification: Fixed points in order for that product type (<p style="margin: 4px 0;"><strong>Label:</strong> value</p>), omitting any point not supported by the product data. Follow with the exact type-wise closing common line in a <p> tag.
+9. FAQ: Exactly 5 Q&A pairs on the 5 topics for that product type, with balanced spacing between pairs (<p style="margin: 10px 0;"><strong>Q: [Question?]</strong><br>A: [Answer in 1-2 lines.]</p>).
+
+TYPE-WISE TEMPLATES:
+
+[1. Disposable Vape]
+- Top: Flavour Name: [Flavour Name]
+- Feature (5): Flavour Profile: | Puff Count & Capacity: | Coil Performance: | Battery & Charging: | Special Feature:
+- Specification (omit absent): Liquid Capacity: | Puff Rating: | Nicotine Strength: | Battery Capacity: | Coil Type / Resistance: | Charging Port: | Airflow Control: | Display / Mode:
+- Closing line: A great choice for those looking for flavour, a compact design, and an easy-to-use disposable vape.
+- FAQ topics: 1) Flavour profile, 2) Puff count, 3) E-liquid capacity + nicotine strength, 4) Battery + charging, 5) Special feature (coil / airflow / display / mode).
+
+[2. Prefilled Pods]
+- Top: Flavour Name: [Flavour Name]
+- Feature (5): Flavour Profile: | Puff Count & Capacity: | Coil Performance: | Compatible Device: | Special Feature:
+- Specification (omit absent): Liquid Capacity: | Puff Rating: | Nicotine Strength: | Coil Type / Resistance: | Compatible Device: | Pack Size:
+- Closing line: A great choice for those looking for bold flavour, consistent performance, and a hassle-free pod replacement experience.
+- FAQ topics: 1) Flavour profile, 2) Puff count, 3) E-liquid capacity + nicotine strength, 4) Compatible device, 5) Special feature (coil / pack size / replacement).
+
+[3. Refillable Pods]
+- Top: Product Name: [Product Name]
+- Feature (5): Pod Capacity: | Coil Performance: | Fill System: | Compatible Device: | Special Feature:
+- Specification (omit absent): Pod Capacity: | Coil Resistance: | Coil Type: | Fill System: | Compatible Device: | Pack Size:
+- Closing line: A great choice for those looking for easy refilling, smooth flavour, and a hassle-free replacement experience.
+- FAQ topics: 1) Pod capacity, 2) Coil resistance options, 3) How to refill, 4) Compatible device, 5) Pack size / when to replace.
+
+[4. Devices / Kits]
+- Top: Product Name: [Product Name]
+- Feature (5): Design & Ease of Use: | Battery & Charging: | Output Power: | Pod & Coil Performance: | Special Feature:
+- Specification (omit absent): Battery Capacity: | Output Power / Wattage: | Pod Capacity: | Coil Resistance: | Airflow Control: | Display: | Charging Port: | Compatible Pods:
+- Closing line: A great choice for those looking for reliable performance, easy operation, and a compact everyday device.
+- FAQ topics: 1) Battery + charging, 2) Wattage / modes, 3) Pod capacity + coil, 4) Airflow / display, 5) Compatible pods / what is included.
+
+[5. E-Liquid Saltbase]
+- Top: Flavour Name: [Flavour Name]
+- Feature (5): Flavour Profile: | Salt Nicotine Smoothness: | Bottle Size & Strength: | VG/PG & Device Type: | Special Feature:
+- Specification (omit absent): Bottle Size: | Nicotine Strength: | Nicotine Type: Salt Nicotine | VG/PG Ratio: | Flavour Profile:
+- Closing line: A great choice for those looking for bold flavour, a smooth throat hit, and an easy all-day vape.
+- FAQ topics: 1) Flavour profile, 2) Nicotine strength options, 3) Bottle size, 4) VG/PG + suitable device, 5) Throat hit / salt nicotine benefit.
+
+[6. E-Liquid Freebase]
+- Top: Flavour Name: [Flavour Name]
+- Feature (5): Flavour Profile: | Vapour Production: | Bottle Size & Strength: | VG/PG & Device Type: | Special Feature:
+- Specification (omit absent): Bottle Size: | Nicotine Strength: | Nicotine Type: Freebase | VG/PG Ratio: | Flavour Profile:
+- Closing line: A great choice for those looking for rich flavour, smooth vapour, and a satisfying everyday vape.
+- FAQ topics: 1) Flavour profile, 2) Nicotine strength options, 3) Bottle size, 4) VG/PG + suitable device, 5) Vapour / cloud experience.
+
+[7. Coils / Tanks / Accessories]
+- Top: Product Name: [Product Name]
+- Feature (5): Flavour Performance: | Resistance Options: | Wattage Range: | Leak Protection: | Compatibility & Pack Size:
+- Specification (omit absent): Coil Resistance: | Recommended Wattage: | Coil Material: | Compatible Device / Tank: | Pack Size:
+- Closing line: A great choice for those looking for authentic flavour, long-lasting coil life, and a smooth, hassle-free replacement experience.
+- FAQ topics: 1) Resistance options, 2) Recommended wattage, 3) Compatible device/tank, 4) Coil life / when to replace, 5) Pack size.

@@ -121,6 +121,11 @@ function ProductDetailContent({ params }: PageProps) {
           vendor: product.vendor,
           productType: product.productType,
           tags: product.tags,
+          source_url: product.source_url,
+          shopify_product_url: product.shopify_product_url,
+          live_url: product.live_url,
+          descriptionHtml: product.descriptionHtml,
+          notes: product.notes,
         }),
       });
 
@@ -129,25 +134,19 @@ function ProductDetailContent({ params }: PageProps) {
         throw new Error(data.error || 'Failed to generate description');
       }
 
-      const generatedSentence: string = data.text;
-      const existingHtml = product.descriptionHtml ? product.descriptionHtml.trim() : '';
-      const prefix = existingHtml && existingHtml !== `<p>${product.title}</p>` && existingHtml !== '<p></p>'
-        ? `${existingHtml}\n`
-        : '';
+      const cleanedHtml = String(data.text)
+        .replace(/^```html\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
 
-      let currentAppended = '';
-      for (let i = 0; i < generatedSentence.length; i++) {
-        currentAppended += generatedSentence[i];
-        setStreamedDesc(`${prefix}<p>${currentAppended}</p>`);
-        await new Promise((r) => setTimeout(r, 16));
-      }
+      const finalHtml = cleanedHtml.startsWith('<') ? cleanedHtml : `<p>${cleanedHtml}</p>`;
 
-      const finalHtml = `${prefix}<p>${generatedSentence}</p>`;
       updateProduct(product.id, { descriptionHtml: finalHtml });
       setStreamedDesc(null);
       setPushFeedback({
         success: true,
-        message: 'AI product description generated and appended successfully!',
+        message: 'AI product description generated successfully!',
       });
     } catch (err: any) {
       setPushFeedback({
@@ -607,13 +606,13 @@ function ProductDetailContent({ params }: PageProps) {
             <div className={`p-6 transition-opacity ${isGeneratingDesc ? 'opacity-90' : 'opacity-100'}`}>
               {activeTab === 'preview' ? (
                 <div
-                  className="prose prose-sm max-w-none text-slate-700 min-h-[140px]"
+                  className="description-preview max-w-none text-slate-700 min-h-[140px]"
                   dangerouslySetInnerHTML={{
                     __html: streamedDesc || product.descriptionHtml || '<p class="text-slate-400">No description provided</p>',
                   }}
                 />
               ) : (
-                <pre className="p-4 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs overflow-x-auto whitespace-pre-wrap max-h-96">
+                <pre className="p-4 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs overflow-x-auto whitespace-pre-wrap max-h-[600px]">
                   {streamedDesc || product.descriptionHtml || '(Empty)'}
                 </pre>
               )}
