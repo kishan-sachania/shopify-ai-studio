@@ -12,11 +12,10 @@ GENERAL RULES:
    7) Coils / Tanks / Accessories
 3. Use ONLY facts given in the product data (title, variant_or_flavor, existing description, keywords/tags, notes, URL). NEVER invent puff count, capacity, nicotine strength, battery, wattage, or compatibility.
 4. Omit absent Specification points completely; never leave a blank point.
-5. Keep heading spelling and order exact:
-   - Top line: <p><strong>Flavour Name:</strong> [Flavour Name]</p> (for Types 1, 2, 5, 6) OR <p><strong>Product Name:</strong> [Product Name]</p> (for Types 3, 4, 7).
-   - Headings: <h3 style="margin-top: 18px; margin-bottom: 8px;">Product Details</h3>, <h3 style="margin-top: 18px; margin-bottom: 8px;">Feature</h3>, <h3 style="margin-top: 18px; margin-bottom: 8px;">Specification</h3>, <h3 style="margin-top: 18px; margin-bottom: 8px;">FAQ</h3>.
-6. Product Details: Write 2 paragraphs (2-3 lines each: Paragraph 1 for flavour/product profile, Paragraph 2 for main device/product facts). For small products, 1 paragraph is enough.
-7. Feature: Exactly 5 points using the fixed short bold labels for that product type (<p style="margin: 4px 0;"><strong>Label:</strong> One-line detail.</p>). Do not write long feature headings.
+5. Do NOT include a top "Flavour Name:" or "Product Name:" line, and do NOT include a "Product Details" heading. Start directly with the opening paragraphs.
+   - Headings: <h2 style="margin-top: 18px; margin-bottom: 8px;">Key Features of "[Product Name]"</h2>, <h2 style="margin-top: 18px; margin-bottom: 8px;">Specification of "[Product Name]"</h2>, <h3 style="margin-top: 18px; margin-bottom: 8px;">FAQ of "[Product Name]"</h3>.
+6. Opening Paragraphs: Write 2 paragraphs (2-3 lines each: Paragraph 1 for flavour/product profile, Paragraph 2 for main device/product facts). For small products, 1 paragraph is enough.
+7. Key Features: Exactly 5 points using the fixed short bold labels for that product type (<p style="margin: 4px 0;"><strong>Label:</strong> One-line detail.</p>). Do not write long feature headings.
 8. Specification: Fixed points in order for that product type (<p style="margin: 4px 0;"><strong>Label:</strong> value</p>), omitting any point not supported by the product data. Follow with the exact type-wise closing common line in a <p> tag.
 9. FAQ: Exactly 5 Q&A pairs on the 5 topics for that product type, with balanced spacing between pairs (<p style="margin: 10px 0;"><strong>Q: [Question?]</strong><br>A: [Answer in 1-2 lines.]</p>).
 
