@@ -65,6 +65,11 @@ export function ProductEditDrawer({
           vendor: form.vendor,
           productType: form.productType,
           tags: form.tags,
+          source_url: form.source_url,
+          shopify_product_url: form.shopify_product_url,
+          live_url: form.live_url,
+          descriptionHtml: form.descriptionHtml,
+          notes: form.notes,
         }),
       });
 
@@ -73,24 +78,16 @@ export function ProductEditDrawer({
         throw new Error(data.error || 'Failed to generate description');
       }
 
-      const generatedSentence: string = data.text;
-      const existingHtml = form.descriptionHtml ? form.descriptionHtml.trim() : '';
-      const prefix = existingHtml && existingHtml !== `<p>${form.title}</p>` && existingHtml !== '<p></p>'
-        ? `${existingHtml}\n`
-        : '';
+      const cleanedHtml = String(data.text)
+        .replace(/^```html\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
 
-      // Stream / typewriter letter-by-letter
-      let currentAppended = '';
-      for (let i = 0; i < generatedSentence.length; i++) {
-        currentAppended += generatedSentence[i];
-        setForm((prev) =>
-          prev ? { ...prev, descriptionHtml: `${prefix}<p>${currentAppended}</p>` } : null
-        );
-        await new Promise((r) => setTimeout(r, 16));
-      }
+      const finalHtml = cleanedHtml.startsWith('<') ? cleanedHtml : `<p>${cleanedHtml}</p>`;
 
       setForm((prev) =>
-        prev ? { ...prev, descriptionHtml: `${prefix}<p>${generatedSentence}</p>` } : null
+        prev ? { ...prev, descriptionHtml: finalHtml } : null
       );
     } catch (err: any) {
       alert(`AI Generation error: ${err.message}`);
@@ -612,7 +609,7 @@ export function ProductEditDrawer({
 
               {descTab === 'edit' ? (
                 <textarea
-                  rows={4}
+                  rows={12}
                   disabled={isGeneratingDesc}
                   value={form.descriptionHtml}
                   onChange={(e) => handleChange('descriptionHtml', e.target.value)}
@@ -625,7 +622,7 @@ export function ProductEditDrawer({
                 />
               ) : (
                 <div
-                  className={`prose prose-sm max-w-none p-3.5 rounded-xl border bg-slate-50/60 min-h-[96px] text-xs text-slate-700 transition-all ${
+                  className={`description-preview max-w-none p-4 rounded-xl border bg-slate-50/60 min-h-[260px] max-h-[520px] overflow-y-auto text-slate-700 transition-all ${
                     isGeneratingDesc ? 'border-purple-300 ring-2 ring-purple-100' : 'border-slate-200'
                   }`}
                   dangerouslySetInnerHTML={{
