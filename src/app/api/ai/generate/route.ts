@@ -46,7 +46,11 @@ export async function POST(req: NextRequest) {
 
     const productName = title || name || id || 'Product';
     const resolvedUrl = product_url || live_url || source_url || shopify_product_url || '';
-    const { detectedType, systemPrompt } = buildSystemPromptForProduct(productName, resolvedUrl);
+    const { detectedType, systemPrompt } = buildSystemPromptForProduct(
+      productName,
+      resolvedUrl,
+      variant_or_flavor
+    );
 
     const fetchedPageText = await fetchProductPageText(resolvedUrl);
 
