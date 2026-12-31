@@ -82,7 +82,7 @@ function ProductsContent() {
   }, [searchParams]);
 
   const handleVerifySync = async () => {
-    const wsId = authWsId || (typeof window !== 'undefined' ? localStorage.getItem('active_workspace_id') : null);
+    const wsId = (typeof window !== 'undefined' ? localStorage.getItem('active_workspace_id') : null) || authWsId;
     if (!wsId) return;
 
     setIsVerifying(true);

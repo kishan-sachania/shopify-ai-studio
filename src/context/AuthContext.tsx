@@ -75,7 +75,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setRole(data.role || 'member');
         setShopifyConnected(Boolean(data.shopifyConnected));
 
-        if (typeof window !== 'undefined') {
+        if (typeof window !== 'undefined' && !localStorage.getItem('active_workspace_id')) {
           localStorage.setItem('active_workspace_id', data.workspaceId);
           window.dispatchEvent(new Event('workspace_changed'));
         }

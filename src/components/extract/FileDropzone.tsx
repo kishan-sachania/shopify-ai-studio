@@ -31,7 +31,7 @@ export function FileDropzone({ onExtractionSuccess }: FileDropzoneProps) {
     setError(null);
     setSuccessInfo(null);
 
-    const activeWsId = workspaceId || (typeof window !== 'undefined' ? localStorage.getItem('active_workspace_id') : null);
+    const activeWsId = (typeof window !== 'undefined' ? localStorage.getItem('active_workspace_id') : null) || workspaceId;
     if (activeWsId && !formData.has('workspaceId')) {
       formData.append('workspaceId', activeWsId);
     }

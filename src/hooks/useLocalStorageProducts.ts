@@ -10,11 +10,11 @@ export function useLocalStorageProducts() {
   const [isLoaded, setIsLoaded] = useState(false);
 
   const getActiveWorkspaceId = useCallback(() => {
-    if (authWsId) return authWsId;
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('active_workspace_id');
+      const saved = localStorage.getItem('active_workspace_id');
+      if (saved) return saved;
     }
-    return null;
+    return authWsId || null;
   }, [authWsId]);
 
   const fetchProducts = useCallback(async () => {
